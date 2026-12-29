@@ -1,76 +1,65 @@
-const express = require("express");
-const mongoose = require("mongoose");
-const dotenv = require("dotenv");
-const Student = require("./models/Student");
 
-dotenv.config();
+import express from 'express';
+import { buildSchema } from 'graphql';
+import { graphqlHTTP } from 'express-graphql';
 
+// Sample student records
+const students = [
+    {
+        id: '1',
+        name: 'Aarav',
+        age: 20,
+        branch: 'CSE'
+    },
+    {
+        id: '2',
+        name: 'Diya',
+        age: 21,
+        branch: 'IT'
+    }
+];
+
+// Create GraphQL schema
+const schema = buildSchema(`
+    type Student {
+        id: ID!
+        name: String!
+        age: Int!
+        branch: String!
+    }
+
+    type Query {
+        students: [Student]
+        student(id: ID!): Student
+    }
+`);
+
+// Define resolver functions
+const root = {
+    students: () => students,
+
+    student: ({ id }) => {
+        return students.find(
+            (student) => student.id === id
+        );
+    }
+};
+
+// Create Express application
 const app = express();
-app.use(express.json());
 
-// POST - Add student
-app.post("/students", async (req, res) => {
-  try {
-    const student = await Student.create(req.body);
-    res.status(201).json(student);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-});
+// GraphQL endpoint
+app.use('/graphql', graphqlHTTP({
+    schema: schema,
+    rootValue: root,
+    graphiql: true
+}));
 
-// GET - Display all students
-app.get("/students", async (req, res) => {
-  try {
-    const students = await Student.find();
-    res.status(200).json(students);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+// Start server
+const PORT = 4000;
 
-// PUT - Update student
-app.put("/students/:id", async (req, res) => {
-  try {
-    const student = await Student.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true }
+app.listen(PORT, () => {
+    console.log(
+        `GraphQL server running at http://localhost:${PORT}/graphql`
     );
-
-    if (!student) {
-      return res.status(404).json({ message: "Student not found" });
-    }
-
-    res.status(200).json(student);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
 });
-
-// DELETE - Delete student
-app.delete("/students/:id", async (req, res) => {
-  try {
-    const student = await Student.findByIdAndDelete(req.params.id);
-
-    if (!student) {
-      return res.status(404).json({ message: "Student not found" });
-    }
-
-    res.status(200).json({ message: "Student deleted successfully" });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-});
-
-// Connect MongoDB and start server
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log("MongoDB connected");
-
-    app.listen(process.env.PORT || 3000, () => {
-      console.log("API running on port", process.env.PORT || 3000);
-    });
-  })
-  .catch(error => {
-    console.log("Database connection failed:", error.message);
-  });
