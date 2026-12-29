@@ -1,0 +1,15 @@
+const mongoose = require("mongoose");
+
+const studentSchema = new mongoose.Schema(
+  {
+    rollNo: { type: String, required: true, unique: true },
+    name: { type: String, required: true },
+    age: { type: Number, required: true, min: 1 },
+    branch: { type: String, required: true }
+  },
+  { timestamps: true }
+);
+
+const Student = mongoose.model("Student", studentSchema);
+
+module.exports = Student;

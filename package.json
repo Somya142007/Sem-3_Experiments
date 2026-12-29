@@ -1,6 +1,7 @@
 {
-  "name": "docker-student-api",
+  "name": "experiment-9_restapi",
   "version": "1.0.0",
+  "description": "Student REST API using Express and MongoDB",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
